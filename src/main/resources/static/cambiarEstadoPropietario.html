@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>Cambiar estado de propietario</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/vistaWeb.js"></script>
+    <script src="js/estadoPersistente.js"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 text-slate-900 min-h-screen">
+    <script src="js/utilesVista.js"></script>
+
+    <div class="min-h-screen flex flex-col">
+        <!-- HEADER ADMIN -->
+        <header class="w-full border-b border-slate-200 bg-white shadow-sm">
+            <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-lg bg-blue-600 flex items-center justify-center shadow">
+                        <span class="text-sm font-semibold text-white">ADM</span>
+                    </div>
+                    <div>
+                        <p class="text-xs uppercase tracking-wide text-slate-600">Panel del administrador</p>
+                        <p class="text-sm font-semibold text-slate-900">
+                            <span>Sesión:</span>
+                            <span id="admin-nombre" class="text-blue-600">Verificando...</span>
+                        </p>
+                    </div>
+                </div>
+
+                <nav class="flex flex-wrap gap-2 text-xs">
+                    <button type="button" onclick="irAEmularTransito()"
+                        class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+                        Emular tránsito
+                    </button>
+                    <button type="button" onclick="irACambiarEstadoPropietario()"
+                        class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition shadow">
+                        Cambiar estado
+                    </button>
+                    <button type="button" onclick="irAAsignarBonificacion()"
+                        class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+                        Asignar bonificación
+                    </button>
+                    <button type="button" onclick="salir()"
+                        class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition">
+                        Salir
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- CONTENIDO -->
+        <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 space-y-6">
+            <section class="bg-white border border-slate-200 rounded-xl shadow-lg p-5 space-y-5">
+                <div>
+                    <h1 class="text-xl md:text-2xl font-semibold tracking-tight text-slate-800">
+                        Cambiar estado de propietario
+                    </h1>
+                    <p class="text-xs text-slate-600 mt-1">
+                        Ingrese la cédula, revise el estado actual y seleccione un nuevo estado.
+                    </p>
+                </div>
+
+                <div class="grid gap-5 lg:grid-cols-2">
+                    <!-- FORMULARIO -->
+                    <div class="space-y-4">
+                        <!-- CÉDULA -->
+                        <div class="space-y-2">
+                            <label for="ci" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                                Cédula de identidad
+                            </label>
+                        <input
+                            type="text"
+                            id="ci"
+                            name="ci"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="12345678"
+                        />
+                        <button
+                            type="button"
+                            onclick="buscarPropietario()"
+                            class="mt-2 inline-flex items-center justify-center rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2 shadow-sm">
+                            Buscar
+                        </button>
+                    </div>
+
+                    <!-- ESTADOS DEFINIDOS + CAMBIAR -->
+                    <div class="space-y-2">
+                        <label for="estadoSelect" class="block text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                            Estados definidos
+                        </label>
+                        <select
+                            id="estadoSelect"
+                            name="estado"
+                            onchange="EstadoPersistente.guardarCampo('cambiarEstado', 'estadoSeleccionado', this.value)"
+                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Seleccione un estado...</option>
+                            <!-- Se carga dinámicamente: mostrar_Estados -->
+                        </select>
+
+                        <button
+                            type="button"
+                            onclick="cambiarEstadoPropietario()"
+                            class="mt-2 inline-flex items-center justify-center rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 shadow-sm">
+                            Cambiar estado
+                        </button>
+
+                        <p class="text-[11px] text-slate-500 mt-1">
+                            El estado actual se mostrará preseleccionado.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- PANEL CON DATOS DEL PROPIETARIO -->
+                <div class="mt-4 border border-slate-200 rounded-xl bg-slate-50 px-4 py-3">
+                    <p class="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">
+                        Propietario
+                    </p>
+                    <div class="grid gap-4 sm:grid-cols-2 text-sm">
+                        <div>
+                            <p class="text-[11px] uppercase font-semibold text-slate-500">
+                                Nombre
+                            </p>
+                            <p id="prop-nombre" class="mt-1 font-medium text-slate-900">
+                                -
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] uppercase font-semibold text-slate-500">
+                                Estado actual
+                            </p>
+                            <p id="prop-estado" class="mt-1 font-medium text-emerald-700">
+                                -
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="border-t border-slate-200 px-6 py-3 flex justify-center">
+                <p class="text-[11px] text-slate-400">
+                    © 2025 – Administración
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- LÓGICA ESPECÍFICA DE ESTA VISTA -->
+    <script>
+        // ================= CONFIGURACIÓN INICIAL =================
+        urlIniciarVista = "/administrador/validarSesion";
+        parametrosInicioVista = "";
+        urlCierreVista = null;
+        parametrosCierreVista = "";
+
+        function primerSubmitFinalizado() {
+            console.log("Vista cambiarEstadoPropietario: sesión de administrador validada.");
+        }
+
+        function procesarErrorSubmit(status, text) {
+            console.error("Error en submit:", status, text);
+            try {
+                mostrarMensaje("Error al comunicarse con el servidor. Código: " + status);
+            } catch (e) {
+                alert("Error " + status + ": " + text);
+            }
+        }
+
+        async function excepcionDeAplicacion(mensaje) {
+            const texto = (mensaje || "").toString().toLowerCase();
+            await mostrarMensaje(mensaje);
+
+            // Si no hay sesión de admin, redirigimos al login de administrador
+            if (texto.includes("no autentic") || texto.includes("no esta logueado") || texto.includes("no está logueado")) {
+                window.location.href = "loginAdministrador.html";
+            }
+        }
+
+        // ================== CARGA DE ESTADOS ==================
+        function cargarEstados() {
+            console.log("Solicitando estados al servidor...");
+            // Intenta con diferentes endpoints posibles
+            submit("/estado/", "", "GET");
+            // O alternativamente:
+            // submit("/estado/todos", "", "GET");
+            // submit("/estado/listar", "", "GET");
+        }
+
+        // Manejar la respuesta de estados - varias posibles formas
+        function mostrar_Estados(estados) {
+            console.log("Estados recibidos:", estados);
+            llenarSelectEstados(estados);
+        }
+
+        // Por si el backend usa otro nombre
+        function mostrar_estados(estados) {
+            console.log("Estados recibidos (minúscula):", estados);
+            llenarSelectEstados(estados);
+        }
+
+        // Por si el backend envía la lista dentro de un objeto
+        function mostrar_listaEstados(respuesta) {
+            console.log("Lista estados recibida:", respuesta);
+            const estados = respuesta.estados || respuesta.lista || respuesta.data || respuesta;
+            llenarSelectEstados(estados);
+        }
+
+        function llenarSelectEstados(estados) {
+            const select = document.getElementById("estadoSelect");
+            
+            if (!select) {
+                console.error("No se encontró el elemento estadoSelect");
+                return;
+            }
+
+            // Guardar el option por defecto
+            const defaultOption = '<option value="">Seleccione un estado...</option>';
+            select.innerHTML = defaultOption;
+
+            if (!estados) {
+                console.warn("No se recibieron estados del servidor");
+                const opt = document.createElement("option");
+                opt.value = "";
+                opt.textContent = "No se pudieron cargar los estados";
+                select.appendChild(opt);
+                return;
+            }
+
+            if (estados.length === 0) {
+                console.warn("Lista de estados vacía");
+                const opt = document.createElement("option");
+                opt.value = "";
+                opt.textContent = "No hay estados definidos";
+                select.appendChild(opt);
+                return;
+            }
+
+            // Procesar los estados
+            estados.forEach(estado => {
+                const nombre = obtenerNombreEstado(estado);
+                
+                if (nombre && nombre.trim() !== "") {
+                    const opt = document.createElement("option");
+                    opt.value = nombre;
+                    opt.textContent = nombre;
+                    select.appendChild(opt);
+                }
+            });
+
+            console.log("Select de estados cargado con", select.children.length - 1, "opciones");
+        }
+
+        function obtenerNombreEstado(estadoObj) {
+            // Diferentes formas en que podría venir el nombre del estado
+            return estadoObj.nombre || 
+                   estadoObj.nombreEstado || 
+                   estadoObj.estado ||
+                   estadoObj.descripcion ||
+                   (typeof estadoObj === 'string' ? estadoObj : '');
+        }
+
+        // ================== BOTÓN BUSCAR ==================
+        function buscarPropietario() {
+            const ciInput = document.getElementById("ci");
+            const ci = ciInput.value.trim();
+
+            if (ci === "") {
+                mostrarMensaje("Debe ingresar una cédula de identidad.");
+                return;
+            }
+
+            const datos = "ci=" + encodeURIComponent(ci);
+            submit("/propietario/buscarPorCi", datos, "GET");
+        }
+
+        // ================== PROCESAR PROPIETARIO ENCONTRADO ==================
+        function mostrar_propietario(dto) {
+            if (!dto) {
+                mostrarMensaje("No se encontró el propietario");
+                return;
+            }
+
+            const nombre = dto.nombreCompleto || dto.nombre || dto.nombrePropietario || "No disponible";
+            const estado = dto.estadoActual || dto.estado || "No disponible";
+            const ci = document.getElementById("ci").value.trim();
+
+            document.getElementById("prop-nombre").textContent = nombre;
+            document.getElementById("prop-estado").textContent = estado;
+
+            // Preseleccionar el estado actual
+            if (estado && estado !== "No disponible") {
+                try {
+                    seleccionarPorTexto("estadoSelect", estado);
+                } catch (e) {
+                    console.warn("No se pudo preseleccionar el estado:", e);
+                }
+            }
+            
+            // Guardar en estado persistente
+            EstadoPersistente.guardarCampo('cambiarEstado', 'propietario', {
+                nombre: nombre,
+                estado: estado,
+                ci: ci
+            });
+        }
+
+        // Alias por si tu backend devuelve otro id
+        function mostrar_estadoCambiado(dto) {
+            mostrar_propietario(dto);
+            mostrarMensaje("Estado cambiado exitosamente");
+            // Limpiar estado seleccionado pero mantener propietario
+            EstadoPersistente.guardarCampo('cambiarEstado', 'estadoSeleccionado', '');
+        }
+
+        function mostrar_error(mensaje) {
+            mostrarMensaje(mensaje);
+        }
+
+        // ================== BOTÓN CAMBIAR ESTADO ==================
+        async function cambiarEstadoPropietario() {
+            const ci = document.getElementById("ci").value.trim();
+            const nuevoEstado = document.getElementById("estadoSelect").value;
+
+            if (!ci) {
+                await mostrarMensaje("Primero debe ingresar la cédula y buscar al propietario.");
+                return;
+            }
+
+            if (!nuevoEstado) {
+                await mostrarMensaje("Debe seleccionar un estado.");
+                return;
+            }
+
+            const confirma = await mostrarConfirmacion(
+                `¿Confirma cambiar el estado del propietario ${ci} a "${nuevoEstado}"?`,
+                "Cambiar",
+                "Cancelar"
+            );
+            if (!confirma) return;
+
+            const datos = "ci=" + encodeURIComponent(ci) +
+                         "&estado=" + encodeURIComponent(nuevoEstado);
+
+            submit("/propietario/cambiarEstado", datos, "POST");
+        }
+
+        // ====== Navegación del header ======
+        function irAEmularTransito() {
+            submit("/administrador/irAEmularTransito", "", "GET");
+        }
+        
+        function mostrar_irAEmularTransito(htmlFile) {
+            if (htmlFile) window.location.href = htmlFile;
+        }
+
+        function irACambiarEstadoPropietario() {
+            // Ya estamos aquí, pero por consistencia
+            console.log("Ya está en cambiar estado de propietario");
+        }
+
+        function mostrar_irACambiarEstadoPropietario(htmlFile) {
+            if (htmlFile) window.location.href = htmlFile;
+        }
+
+        function irAAsignarBonificacion() {
+            submit("/administrador/irAAsignarBonificacion", "", "GET");
+        }
+        
+        function mostrar_irAAsignarBonificacion(htmlFile) {
+            if (htmlFile) window.location.href = htmlFile;
+        }
+
+        function salir() {
+            submit("/auth/logout", "", "POST");
+        }
+        function mostrar_logoutExitoso(htmlFile) {
+            window.location.href = htmlFile || "loginAdministrador.html";
+        }
+        
+        function mostrar_usuarioNoAutenticado() {
+            window.location.href = "loginAdministrador.html";
+        }
+
+        // ====== Manejo de la sesión de administrador ======
+        function mostrar_adminHeader(nombreAdmin) {
+            document.getElementById("admin-nombre").textContent = nombreAdmin || "Administrador";
+            console.log("Admin en sesión:", nombreAdmin);
+
+            // Cargar los estados después de validar la sesión
+            cargarEstados();
+            
+            // Restaurar estado si existe
+            const estadoGuardado = EstadoPersistente.recuperar('cambiarEstado');
+            if (estadoGuardado && estadoGuardado.propietario) {
+                document.getElementById("prop-nombre").textContent = estadoGuardado.propietario.nombre;
+                document.getElementById("prop-estado").textContent = estadoGuardado.propietario.estado;
+                document.getElementById("ci").value = estadoGuardado.propietario.ci;
+                
+                // Restaurar selección de estado si existe
+                if (estadoGuardado.estadoSeleccionado) {
+                    setTimeout(() => {
+                        document.getElementById("estadoSelect").value = estadoGuardado.estadoSeleccionado;
+                    }, 100);
+                }
+            }
+        }
+
+        // Función utilitaria para seleccionar opción por texto
+        function seleccionarPorTexto(selectId, texto) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].text === texto) {
+                    select.selectedIndex = i;
+                    return;
+                }
+            }
+            console.warn("No se encontró la opción:", texto);
+        }
+    </script>
+</body>
+</html>

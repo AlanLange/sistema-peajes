@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tablero de control del propietario</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Manejo genérico de vistas -->
+    <script src="js/vistaWeb.js"></script>
+    <script src="js/estadoPersistente.js"></script>
+  </head>
+  <body class="bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 text-slate-900 min-h-screen">
+    <!-- Utilidades (mensajes, confirmaciones, etc.) -->
+    <script src="js/utilesVista.js"></script>
+    
+    <!-- SSE para actualizaciones en tiempo real -->
+    <script src="js/sse.js"></script>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <section
+        class="bg-white rounded-xl shadow-lg border border-slate-200 p-5 space-y-4 mt-10 "
+      >
+        <div
+          class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between"
+        >
+          <h1 class="text-sm sm:text-base font-semibold text-slate-800">
+            Tablero de control del propietario
+          </h1>
+          <button
+            class="text-[11px] sm:text-xs font-semibold px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white shadow-sm"
+            onclick="logout()"
+          >
+            Salir
+          </button>
+        </div>
+        <h2 class="text-lg font-semibold text-slate-800 mt-10">
+          Resumen del propietario
+        </h2>
+        <div class="grid gap-4 md:grid-cols-3">
+          <div class="border border-slate-200 rounded-lg p-4 bg-slate-50">
+            <p
+              class="text-[11px] font-semibold uppercase tracking-wide text-slate-600"
+            >
+              Nombre completo
+            </p>
+            <p
+              id="prop-nombre"
+              class="mt-1 text-base sm:text-lg font-semibold text-slate-900"
+            >
+              -
+            </p>
+          </div>
+          <div class="border border-slate-200 rounded-lg p-4 bg-slate-50">
+            <p
+              class="text-[11px] font-semibold uppercase tracking-wide text-slate-600"
+            >
+              Estado
+            </p>
+            <p
+              id="prop-estado"
+              class="mt-1 text-base sm:text-lg font-semibold text-green-600"
+            >
+              -
+            </p>
+          </div>
+          <div class="border border-slate-200 rounded-lg p-4 bg-slate-50">
+            <p
+              class="text-[11px] font-semibold uppercase tracking-wide text-slate-600"
+            >
+              Saldo actual
+            </p>
+            <p
+              id="prop-saldo"
+              class="mt-1 text-base sm:text-lg font-semibold text-blue-600"
+            >
+              $ 0,00
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BONIFICACIONES + VEHÍCULOS -->
+      <section class="grid gap-6 md:grid-cols-2">
+        <!-- Bonificaciones -->
+        <article
+          class="bg-white rounded-xl shadow-lg border border-slate-200 p-5"
+        >
+          <h2 class="text-lg font-semibold text-slate-800 mb-3">
+            Bonificaciones asignadas
+          </h2>
+          <div id="bonificaciones-contenido" class="overflow-x-auto text-sm">
+            <p class="text-slate-600 italic">Cargando bonificaciones...</p>
+          </div>
+        </article>
+
+        <!-- Vehículos -->
+        <article
+          class="bg-white rounded-xl shadow-lg border border-slate-200 p-5"
+        >
+          <h2 class="text-lg font-semibold text-slate-800 mb-3">
+            Vehículos registrados
+          </h2>
+          <div id="vehiculos-contenido" class="overflow-x-auto text-sm">
+            <p class="text-slate-600 italic">Cargando vehículos...</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- TRÁNSITOS REALIZADOS -->
+      <section
+        class="bg-white rounded-xl shadow-lg border border-slate-200 p-5"
+      >
+        <h2 class="text-lg font-semibold text-slate-800 mb-3">
+          Tránsitos realizados
+        </h2>
+        <div id="transitos-contenido" class="overflow-x-auto text-sm">
+          <p class="text-slate-600 italic">Cargando tránsitos...</p>
+        </div>
+      </section>
+
+      <!-- NOTIFICACIONES DEL SISTEMA -->
+      <section
+        class="bg-white rounded-xl shadow-lg border border-slate-200 p-5 space-y-4"
+      >
+        <div
+          class="flex flex-col md:flex-row md:items-center md:justify-between gap-3"
+        >
+          <h2 class="text-lg font-semibold text-slate-800">
+            Notificaciones del sistema
+          </h2>
+          <button
+            type="button"
+            onclick="borrarNotificaciones()"
+            class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 shadow-sm"
+          >
+            Borrar notificaciones
+          </button>
+        </div>
+
+        <div id="notificaciones-contenido" class="overflow-x-auto text-sm">
+          <p class="text-slate-600 italic">Cargando notificaciones...</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- LÓGICA ESPECÍFICA DE LA VISTA -->
+    <script>
+      urlIniciarVista = "/propietario/iniciarVista";
+      urlCierreVista = "/propietario/cerrarVista";
+      parametrosInicioVista = "";
+      parametrosCierreVista = "";
+      urlRegistroSSE = "/propietario/tablero/stream";
+      
+     
+
+      function procesarErrorSubmit(status, text) {
+        console.error("Error en submit:", status, text);
+        try {
+          mostrarMensaje(
+            "Se produjo un error al comunicarse con el servidor.\nCódigo: " +
+              status
+          );
+        } catch (e) {
+          alert("Error " + status + ": " + text);
+        }
+      }
+
+      async function excepcionDeAplicacion(mensaje) {
+        const texto = (mensaje || "").toString().toLowerCase();
+        await mostrarMensaje(mensaje);
+
+        // Si no hay sesión de propietario, redirigimos al login de propietario
+        if (texto.includes("no autenticado")) {
+          window.location.href = "loginPropietario.html";
+        }
+      }
+
+      function mostrar_tableroPropietario(tablero) {
+        if (!tablero) {
+          return;
+        }
+
+        mostrar_headerPropietario(tablero.header);
+        mostrar_bonificaciones(tablero.bonificaciones);
+        mostrar_vehiculos(tablero.vehiculos);
+        mostrar_transitos(tablero.transitos);
+        mostrar_notificaciones(tablero.notificaciones);
+      }
+
+      function mostrar_headerPropietario(header) {
+        if (!header) return;
+
+        const nombre = header.nombre || header.nombrePropietario || "";
+        const estado = header.estado || header.estadoActual || "";
+        const saldo = header.saldo ?? header.saldoActual ?? 0;
+
+        document.getElementById("prop-nombre").textContent = nombre;
+        document.getElementById("prop-estado").textContent = estado;
+        document.getElementById("prop-saldo").textContent =
+          formatearMoneda(saldo);
+      }
+
+      function mostrar_bonificaciones(lista) {
+        const cont = document.getElementById("bonificaciones-contenido");
+
+        if (!lista || lista.length === 0) {
+          cont.innerHTML =
+            "<p class='text-sm text-slate-600 italic'>No tiene bonificaciones asignadas.</p>";
+          return;
+        }
+
+        let html = `
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Bonificación</th>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Puesto</th>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Fecha asignada</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 bg-white">
+            `;
+
+        lista.forEach((b) => {
+          const fecha = formatearSoloFecha(b.fechaAsignada);
+          html += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2 text-slate-900">${
+                          b.bonificacion ?? ""
+                        }</td>
+                        <td class="px-4 py-2 text-slate-900">${
+                          b.puesto ?? ""
+                        }</td>
+                        <td class="px-4 py-2 text-slate-900">${fecha}</td>
+                    </tr>
+                `;
+        });
+
+        html += `</tbody></table>`;
+        cont.innerHTML = html;
+      }
+
+      function mostrar_vehiculos(lista) {
+        const cont = document.getElementById("vehiculos-contenido");
+
+        if (!lista || lista.length === 0) {
+          cont.innerHTML =
+            "<p class='text-sm text-slate-600 italic'>No hay vehículos registrados.</p>";
+          return;
+        }
+
+        let html = `
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Matrícula</th>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Modelo</th>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Color</th>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Tránsitos</th>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Monto total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 bg-white">
+            `;
+
+        lista.forEach((v) => {
+          html += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2 text-slate-900">${
+                          v.matricula ?? ""
+                        }</td>
+                        <td class="px-4 py-2 text-slate-900">${
+                          v.modelo ?? ""
+                        }</td>
+                        <td class="px-4 py-2 text-slate-900">${
+                          v.color ?? ""
+                        }</td>
+                        <td class="px-4 py-2 text-slate-900 text-right">${
+                          v.transitos ?? 0
+                        }</td>
+                        <td class="px-4 py-2 text-slate-900 text-right">${formatearMoneda(
+                          v.montoTotal ?? 0
+                        )}</td>
+                    </tr>
+                `;
+        });
+
+        html += `</tbody></table>`;
+        cont.innerHTML = html;
+      }
+
+      function mostrar_transitos(lista) {
+        const cont = document.getElementById("transitos-contenido");
+
+        if (!lista || lista.length === 0) {
+          cont.innerHTML =
+            "<p class='text-sm text-slate-600 italic'>Aún no hay tránsitos registrados.</p>";
+          return;
+        }
+
+        let html = `
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="px-3 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Puesto</th>
+                            <th class="px-3 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Matrícula</th>
+                            <th class="px-3 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Categoría</th>
+                            <th class="px-3 py-2 text-right text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Monto tarifa</th>
+                            <th class="px-3 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Bonificación</th>
+                            <th class="px-3 py-2 text-right text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Monto bonificación</th>
+                            <th class="px-3 py-2 text-right text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Monto pagado</th>
+                            <th class="px-3 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Fecha</th>
+                            <th class="px-3 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 bg-white">
+            `;
+
+        lista.forEach((t) => {
+          const { fecha, hora } = separarFechaHora(t.fechaHora);
+          const puesto = t.puesto ?? "";
+          const matricula = t.matricula ?? "";
+          const categoria = t.categoria ?? "";
+          const tarifa = t.tarifa ?? 0;
+          const nombreBon = t.bonificacion ?? "";
+          const descuento = t.descuento ?? 0;
+          const pagado = t.pagado ?? 0;
+
+          html += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-2 text-slate-900">${puesto}</td>
+                        <td class="px-3 py-2 text-slate-900">${matricula}</td>
+                        <td class="px-3 py-2 text-slate-900">${categoria}</td>
+                        <td class="px-3 py-2 text-slate-900 text-right">${formatearMoneda(
+                          tarifa
+                        )}</td>
+                        <td class="px-3 py-2 text-slate-900">${nombreBon}</td>
+                        <td class="px-3 py-2 text-slate-900 text-right">${formatearMoneda(
+                          descuento
+                        )}</td>
+                        <td class="px-3 py-2 text-slate-900 text-right">${formatearMoneda(
+                          pagado
+                        )}</td>
+                        <td class="px-3 py-2 text-slate-900">${fecha}</td>
+                        <td class="px-3 py-2 text-slate-900">${hora}</td>
+                    </tr>
+                `;
+        });
+
+        html += `</tbody></table>`;
+        cont.innerHTML = html;
+      }
+
+      function mostrar_notificaciones(lista) {
+        const cont = document.getElementById("notificaciones-contenido");
+
+        if (!lista || lista.length === 0) {
+          cont.innerHTML =
+            "<p class='text-sm text-slate-600 italic'>No hay notificaciones para mostrar.</p>";
+          return;
+        }
+
+        let html = `
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Fecha</th>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Hora</th>
+                            <th class="px-4 py-2 text-left text-[11px] font-semibold text-slate-700 uppercase tracking-wide">Mensaje</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 bg-white">
+            `;
+
+        lista.forEach((n) => {
+          const { fecha, hora } = separarFechaHora(n.fechaHora);
+          html += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2 text-slate-900">${fecha}</td>
+                        <td class="px-4 py-2 text-slate-900">${hora}</td>
+                        <td class="px-4 py-2 text-slate-900">${
+                          n.mensaje ?? ""
+                        }</td>
+                    </tr>
+                `;
+        });
+
+        html += `</tbody></table>`;
+        cont.innerHTML = html;
+      }
+
+      async function borrarNotificaciones() {
+        const confirma = await mostrarConfirmacion(
+          "Se borrarán todas tus notificaciones.",
+          "Borrar",
+          "Cancelar"
+        );
+        if (!confirma) return;
+
+        submit("/propietario/borrarNotificaciones", "", "POST");
+      }
+
+      function conexionSSECerrada(event) {
+        console.warn("Conexión SSE cerrada:", event);
+      }
+
+      function formatearMoneda(valor) {
+        const num = Number(valor);
+        if (isNaN(num)) return valor ?? "";
+        return (
+          "$ " +
+          num.toLocaleString("es-UY", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })
+        );
+      }
+
+      function formatearSoloFecha(iso) {
+        if (!iso) return "";
+        const partes = iso.split("T");
+        return partes[0] || iso;
+      }
+
+      function logout() {
+        submit("/auth/logout", "", "POST");
+      }
+
+      function mostrar_logoutExitoso(htmlFile) {
+        window.location.href = htmlFile || "loginPropietario.html";
+      }
+
+      function separarFechaHora(iso) {
+        if (!iso) return { fecha: "", hora: "" };
+        const [fechaParte, tiempoParte] = iso.split("T");
+        if (!tiempoParte) return { fecha: iso, hora: "" };
+        const tiempoSinMs = tiempoParte.split(".")[0] || tiempoParte;
+        const [hh, mm] = tiempoSinMs.split(":");
+        const hora = hh && mm ? `${hh}:${mm}` : tiempoSinMs;
+        return { fecha: fechaParte, hora };
+      }
+    </script>
+  </body>
+</html>

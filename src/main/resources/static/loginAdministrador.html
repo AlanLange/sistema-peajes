@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Administrador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/vistaWeb.js"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 min-h-screen flex items-center justify-center p-4">
+    <script src="js/utilesVista.js"></script>
+    
+    <div class="w-full max-w-md">
+        <!-- Logo/Header -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-xl bg-blue-600 shadow-lg mb-4">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+            </div>
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Panel Administrativo</h1>
+            <p class="text-slate-600 text-sm">Acceso exclusivo para administradores</p>
+        </div>
+
+        <!-- Card -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-lg p-8">
+            <form id="formLogin" action="/auth/loginAdministrador" method="post" onsubmit="acceder(event);">
+                <div class="space-y-5">
+                    <!-- Cédula -->
+                    <div>
+                        <label for="ci" class="block text-sm font-semibold text-slate-300 mb-2">
+                            Cédula de Identidad
+                        </label>
+                        <input 
+                            type="text" 
+                            id="ci" 
+                            name="ci" 
+                            required
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            placeholder="12345678">
+                    </div>
+
+                    <!-- Contraseña -->
+                    <div>
+                        <label for="contrasenia" class="block text-sm font-semibold text-slate-700 mb-2">
+                            Contraseña
+                        </label>
+                        <input 
+                            type="password" 
+                            id="contrasenia" 
+                            name="contrasenia" 
+                            required
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            placeholder="••••••••">
+                    </div>
+
+                    <!-- Botón -->
+                    <button 
+                        type="submit" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 mt-6">
+                        Iniciar Sesión
+                    </button>
+                </div>
+            </form>
+
+            <!-- Link alternativo -->
+            <div class="mt-6 pt-6 border-t border-slate-200 text-center">
+                <a href="loginPropietario.html" class="text-sm text-slate-600 hover:text-blue-600 font-medium transition">
+                    ¿Eres propietario? Ingresa aquí
+                </a>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <p class="text-center text-slate-500 text-xs mt-6">
+            Sistema de Gestión de Peajes © 2025
+        </p>
+    </div>
+</body>
+
+<script>
+    function acceder(event) {
+        event.preventDefault(); // Evita el envío tradicional del formulario
+        submit("/auth/loginAdministrador", serializarFormulario("formLogin"));
+    }
+
+    async function mostrar_error(mensaje) {
+        await mostrarMensaje(mensaje);
+    }
+
+    function mostrar_loginExitoso(urlDestino) {
+        window.location.href = urlDestino;
+    }
+
+      async function excepcionDeAplicacion(text){
+            await mostrarMensaje(text);
+        }
+
+
+</script>
+
+</html>

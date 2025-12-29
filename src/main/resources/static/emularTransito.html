@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>Emular tránsito</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Librería genérica -->
+    <script src="js/vistaWeb.js"></script>
+    <script src="js/estadoPersistente.js"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 text-slate-900 min-h-screen">
+    <!-- Diálogos y utilidades -->
+    <script src="js/utilesVista.js"></script>
+
+    <div class="min-h-screen flex flex-col">
+
+        <!-- HEADER ADMIN -->
+        <header class="w-full border-b border-slate-200 bg-white shadow-sm">
+            <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-lg bg-blue-600 flex items-center justify-center shadow">
+                        <span class="text-sm font-semibold text-white">ADM</span>
+                    </div>
+                    <div>
+                        <p class="text-xs uppercase tracking-wide text-slate-600">Panel del administrador</p>
+                        <p class="text-sm font-semibold text-slate-900">
+                            <span>Sesión:</span>
+                            <span id="admin-nombre" class="text-blue-600">Verificando...</span>
+                        </p>
+                    </div>
+                </div>
+
+                <nav class="flex flex-wrap gap-2 text-xs">
+                    <button type="button" onclick="irAEmularTransito()"
+                        class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition shadow">
+                        Emular tránsito
+                    </button>
+                    <button type="button" onclick="irACambiarEstadoPropietario()"
+                        class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+                        Cambiar estado
+                    </button>
+                    <button type="button" onclick="irAAsignarBonificacion()"
+                        class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+                        Asignar bonificación
+                    </button>
+                    <button type="button" onclick="salir()"
+                        class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition">
+                        Salir
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- CONTENIDO -->
+        <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+            <!-- CARD PRINCIPAL -->
+            <section class="bg-white border border-slate-200 rounded-xl shadow-lg p-5 space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-semibold tracking-tight text-slate-800">
+                            Emular tránsito
+                        </h1>
+                        <p class="text-xs text-slate-600 mt-1">
+                            Seleccione un puesto, indique matrícula, fecha y hora del tránsito.  
+                            El resumen mostrará propietario, estado, categoría, bonificación, costo y saldo.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid gap-5 lg:grid-cols-2 items-start">
+                    <!-- FORM EMULACIÓN -->
+                    <div class="space-y-4">
+
+                        <!-- PUESTO -->
+                        <div class="space-y-1">
+                            <label for="puestoSelect" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                                Puesto
+                            </label>
+                            <select
+                                id="puestoSelect"
+                                name="puesto"
+                                onchange="EstadoPersistente.guardarCampo('emularTransito', 'puestoSeleccionado', this.value); cargarTarifasPuesto();"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Seleccione un puesto...</option>
+                                <!-- Se carga dinámicamente: mostrar_Puestos -->
+                            </select>
+                        </div>
+
+                        <!-- MATRÍCULA -->
+                        <div class="space-y-1">
+                            <label for="matricula" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                                Matrícula del vehículo
+                            </label>
+                            <input
+                                type="text"
+                                id="matricula"
+                                name="matricula"
+                                placeholder="ABC1234"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                        </div>
+
+                        <!-- FECHA Y HORA -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1">
+                                <label for="fechaTransito" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                                    Fecha
+                                </label>
+                                <input
+                                    type="date"
+                                    id="fechaTransito"
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                            </div>
+                            <div class="space-y-1">
+                                <label for="horaTransito" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                                    Hora
+                                </label>
+                                <input
+                                    type="time"
+                                    id="horaTransito"
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                            </div>
+                        </div>
+
+                        <!-- BOTÓN EMULAR -->
+                        <div class="pt-2">
+                            <button
+                                type="button"
+                                onclick="emularTransito()"
+                                class="inline-flex items-center justify-center rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 text-sm font-semibold shadow-md transition">
+                                Emular tránsito
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- RESUMEN -->
+                    <div class="space-y-3 border border-slate-200 rounded-lg bg-slate-50 p-4">
+                        <p class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                            Resultado:
+                        </p>
+                        <div class="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <p class="text-[11px] uppercase font-semibold text-slate-600">Propietario</p>
+                                <p id="resumen-nombre" class="mt-1 font-medium text-slate-900">-</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] uppercase font-semibold text-slate-600">Categoría</p>
+                                <p id="resumen-categoria" class="mt-1 font-medium text-slate-900">-</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] uppercase font-semibold text-slate-600">Bonificación</p>
+                                <p id="resumen-bonificacion" class="mt-1 font-medium text-blue-600">-</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] uppercase font-semibold text-slate-600">Costo del tránsito</p>
+                                <p id="resumen-costo" class="mt-1 font-semibold text-slate-900">-</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] uppercase font-semibold text-slate-600">Saldo luego del tránsito</p>
+                                <p id="resumen-saldo" class="mt-1 font-semibold text-green-600">-</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TARIFAS DEL PUESTO -->
+            <section class="bg-white border border-slate-200 rounded-xl shadow-lg p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-slate-800">
+                        Tarifas del puesto seleccionado
+                    </h2>
+                </div>
+                <p class="text-xs text-slate-600">
+                    Se muestran las tarifas vigentes por categoría de vehículo para el puesto elegido.
+                </p>
+
+                <div id="tarifas-contenido" class="overflow-x-auto text-sm">
+                    <p class="text-slate-600 italic">Seleccione un puesto para ver las tarifas...</p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- LÓGICA DE ESTA VISTA -->
+    <script>
+        // ========= CONFIGURACIÓN INICIAL (protección de URL) =========
+        // Siempre que se cargue esta vista se valida que haya un admin en sesión.
+        urlIniciarVista = "/administrador/validarSesion";
+        parametrosInicioVista = "";
+        urlCierreVista = null;
+        parametrosCierreVista = "";
+
+        function primerSubmitFinalizado() {
+            console.log("Vista EmularTransito: sesión de administrador validada.");
+        }
+
+        // ====== Navegación del header ======
+        function irAEmularTransito() {
+            // Ya estamos aquí, pero respetamos la letra y el endpoint
+            submit("/administrador/irAEmularTransito", "", "GET");
+        }
+        function mostrar_irAEmularTransito(htmlFile) {
+            if (htmlFile) window.location.href = htmlFile;
+        }
+
+        function irACambiarEstadoPropietario() {
+            submit("/administrador/irACambiarEstadoPropietario", "", "GET");
+        }
+        function mostrar_irACambiarEstadoPropietario(htmlFile) {
+            if (htmlFile) window.location.href = htmlFile;
+        }
+
+        function irAAsignarBonificacion() {
+            submit("/administrador/irAAsignarBonificacion", "", "GET");
+        }
+        function mostrar_irAAsignarBonificacion(htmlFile) {
+            if (htmlFile) window.location.href = htmlFile;
+        }
+
+        function salir() {
+            submit("/auth/logout", "", "POST");
+        }
+        function mostrar_logoutExitoso(htmlFile) {
+            window.location.href = htmlFile || "loginAdministrador.html";
+        }
+        function mostrar_usuarioNoAutenticado() {
+           window.location.href = "loginAdministrador.html";
+        }
+
+        // ====== Manejo de errores ======
+        function procesarErrorSubmit(status, text) {
+            console.error("Error en submit:", status, text);
+            try {
+                mostrarMensaje("Se produjo un error al comunicarse con el servidor.\nCódigo: " + status);
+            } catch (e) {
+                alert("Error " + status + ": " + text);
+            }
+        }
+
+        async function excepcionDeAplicacion(mensaje) {
+            const texto = (mensaje || "").toString().toLowerCase();
+            await mostrarMensaje(mensaje);
+
+            // Si no hay sesión o no es admin -> redirigimos al login de admin
+            if (texto.includes("no autentic") || texto.includes("no esta logueado") || texto.includes("no está logueado")) {
+                window.location.href = "loginAdministrador.html";
+            }
+        }
+
+        // ====== Después de validar sesión, el backend devuelve id "adminHeader" ======
+        function mostrar_adminHeader(nombreAdmin) {
+            document.getElementById("admin-nombre").textContent = nombreAdmin || "Administrador";
+
+            // 🔁 Ajustá la URL si tu controlador de puestos es distinto
+            submit("/puesto/", "", "GET");
+            
+            // Restaurar estado si existe
+            const estadoGuardado = EstadoPersistente.recuperar('emularTransito');
+            if (estadoGuardado) {
+                if (estadoGuardado.puestoSeleccionado) {
+                    setTimeout(() => {
+                        document.getElementById("puestoSelect").value = estadoGuardado.puestoSeleccionado;
+                        cargarTarifasPuesto();
+                    }, 100);
+                }
+                if (estadoGuardado.tarifas) {
+                    const cont = document.getElementById("tarifas-contenido");
+                    cont.innerHTML = crearTablaDesdeJson(estadoGuardado.tarifas);
+                    estilizarTabla(cont.querySelector("table"));
+                }
+                if (estadoGuardado.resumen) {
+                    const r = estadoGuardado.resumen;
+                    document.getElementById("resumen-nombre").textContent = r.nombre;
+                    document.getElementById("resumen-categoria").textContent = r.categoria;
+                    document.getElementById("resumen-bonificacion").textContent = r.bonificacion;
+                    document.getElementById("resumen-costo").textContent = r.costo;
+                    document.getElementById("resumen-saldo").textContent = r.saldo;
+                }
+            }
+        }
+
+        // ====== Cargar puestos ======
+        // new Respuesta("Puestos", List<PuestoDTO>)
+        function mostrar_Puestos(puestos) {
+            const select = document.getElementById("puestoSelect");
+            select.innerHTML = '<option value="">Seleccione un puesto...</option>';
+
+            if (!puestos || puestos.length === 0) {
+                const opt = document.createElement("option");
+                opt.value = "";
+                opt.textContent = "No hay puestos definidos";
+                select.appendChild(opt);
+                return;
+            }
+
+            puestos.forEach(p => {
+                const id = p.id ?? p.puestoId ?? p.numero ?? p.idPuesto ?? p.nombre;
+                const nombre = p.nombre ?? p.nombrePuesto ?? ("Puesto " + id);
+                if (!id) return;
+
+                const opt = document.createElement("option");
+                opt.value = id;
+                opt.textContent = nombre;
+                select.appendChild(opt);
+            });
+        }
+
+        // ====== Cargar tarifas de un puesto ======
+        function cargarTarifasPuesto() {
+            const select = document.getElementById("puestoSelect");
+            const puestoId = select.value;
+
+            if (!puestoId) {
+                document.getElementById("tarifas-contenido").innerHTML =
+                    "<p class='text-slate-600 italic'>Seleccione un puesto para ver las tarifas...</p>";
+                return;
+            }
+
+            const datos = "puestoId=" + encodeURIComponent(puestoId);
+            // 🔁 Ajustá la URL a tu endpoint real de tarifas por puesto
+            submit("/puesto/tarifas", datos, "GET");
+        }
+
+        // new Respuesta("Tarifas", List<TarifaDTO>)
+        function mostrar_Tarifas(tarifas) {
+            const cont = document.getElementById("tarifas-contenido");
+
+            if (!tarifas || tarifas.length === 0) {
+                cont.innerHTML = "<p class='text-slate-600 italic'>No hay tarifas definidas para este puesto.</p>";
+                EstadoPersistente.guardarCampo('emularTransito', 'tarifas', []);
+                return;
+            }
+
+            cont.innerHTML = crearTablaDesdeJson(tarifas);
+            estilizarTabla(cont.querySelector("table"));
+            
+            // Guardar tarifas en estado persistente
+            EstadoPersistente.guardarCampo('emularTransito', 'tarifas', tarifas);
+        }
+
+        // Si tu backend usa otro id (por ejemplo "tarifasPuesto"), lo redirigimos
+        function mostrar_tarifasPuesto(tarifas) {
+            mostrar_Tarifas(tarifas);
+        }
+
+        // ====== Emular tránsito ======
+        async function emularTransito() {
+            const puestoSelect = document.getElementById("puestoSelect");
+            const puestoId = puestoSelect.value;
+            const matricula = document.getElementById("matricula").value.trim();
+            const fecha = document.getElementById("fechaTransito").value;
+            const hora = document.getElementById("horaTransito").value;
+
+            if (!puestoId) {
+                await mostrarMensaje("Debe seleccionar un puesto.");
+                return;
+            }
+            if (!matricula) {
+                await mostrarMensaje("Debe ingresar la matrícula del vehículo.");
+                return;
+            }
+            if (!fecha || !hora) {
+                await mostrarMensaje("Debe indicar fecha y hora del tránsito.");
+                return;
+            }
+
+            const fechaHora = fecha + "T" + hora; // LocalDateTime ISO-8601 básico
+
+            const datos =
+                "puestoId=" + encodeURIComponent(puestoId) +
+                "&matricula=" + encodeURIComponent(matricula) +
+                "&fechaHora=" + encodeURIComponent(fechaHora);
+
+            submit("/transito/emularTransito", datos, "POST");
+        }
+
+        // new Respuesta("resumenEmularTransito", EmularTransitoDTO)
+        function mostrar_ResultadoEmulacionTransito(dto) {
+            console.log("ResultadoEmulacionTransito recibido:", dto);
+            if (!dto) return;
+
+            const nombre =
+                dto.nombrePropietario ||
+                "-";
+
+            const categoria =
+                dto.nombreCategoriaVehiculo ||
+                "-";
+
+            const bonificacion =
+                dto.nombreBonficacion ||
+                "-";
+
+            const costo =
+                dto.montoPagado ||
+                0;
+
+            const saldo =
+                dto.saldoRestante ||
+                0;
+
+            const costoFormateado = formatearMonto(costo);
+            const saldoFormateado = formatearMonto(saldo);
+
+            document.getElementById("resumen-nombre").textContent = nombre;
+            document.getElementById("resumen-categoria").textContent = categoria;
+            document.getElementById("resumen-bonificacion").textContent = bonificacion;
+            document.getElementById("resumen-costo").textContent = costoFormateado;
+            document.getElementById("resumen-saldo").textContent = saldoFormateado;
+            
+            // Guardar resumen en estado persistente
+            EstadoPersistente.guardarCampo('emularTransito', 'resumen', {
+                nombre: nombre,
+                categoria: categoria,
+                bonificacion: bonificacion,
+                costo: costoFormateado,
+                saldo: saldoFormateado
+            });
+        }
+
+        // Alias por si usás otro id, por ejemplo "transitoEmulado"
+        function mostrar_transitoEmulado(dto) {
+            mostrar_resumenEmularTransito(dto);
+        }
+
+        // Respuestas tipo error devueltas con id "error"
+        function mostrar_error(mensaje) {
+            error(mensaje);
+        }
+
+        // ====== Helpers ======
+        function estilizarTabla(tabla) {
+            if (!tabla) return;
+
+            tabla.classList.add("min-w-full", "divide-y", "divide-slate-200", "text-sm");
+
+            const thead = tabla.querySelector("thead");
+            if (thead) {
+                thead.classList.add("bg-slate-100");
+                thead.querySelectorAll("th").forEach(th => {
+                    th.classList.add(
+                        "px-3", "py-2",
+                        "text-left",
+                        "font-semibold",
+                        "text-slate-700",
+                        "uppercase",
+                        "text-[11px]",
+                        "tracking-wide"
+                    );
+                });
+            }
+
+            const tbody = tabla.querySelector("tbody");
+            if (tbody) {
+                tbody.classList.add("divide-y", "divide-slate-200");
+                tbody.querySelectorAll("tr").forEach((tr, idx) => {
+                    if (idx % 2 === 0) {
+                        tr.classList.add("bg-white");
+                    } else {
+                        tr.classList.add("bg-slate-50");
+                    }
+                    tr.classList.add("hover:bg-blue-50", "transition");
+                });
+                tbody.querySelectorAll("td").forEach(td => {
+                    td.classList.add("px-3", "py-2", "text-slate-900");
+                });
+            }
+        }
+
+        function formatearMonto(valor) {
+            const n = Number(valor || 0);
+            return "$ " + n.toLocaleString("es-UY", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+    </script>
+</body>
+</html>
